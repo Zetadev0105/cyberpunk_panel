@@ -60,7 +60,13 @@ const state = {
     breakDuration: 5,
     restDuration: 90,
     shortcuts: { ...DEFAULT_SHORTCUTS },
-    timerContext: { projectId: '', taskId: '' }
+    timerContext: { projectId: '', taskId: '' },
+    // NUEVO: Módulos del sistema (todos prendidos por defecto)
+    modules: {
+      today: true, notes: true, plans: true, performance: true,
+      calendar: true, habits: true, workout: true, workout_performance: true,
+      timeusage: true, tags: true, inbox: true
+    }
   },
   timeFilters: { range: 'today', projectId: '', taskId: '' }
 };
@@ -331,7 +337,25 @@ document.addEventListener('keydown', e => {
    SECCIÓN 8 · RENDER DISPATCHER
 ============================================================= */
 function render() {
+  // 1. Si la vista actual está desactivada, mandamos al Panel Principal
+  const currentModule = state.view === 'project' ? 'projects' : (state.view === 'plan' ? 'plans' : state.view);
+  if (state.settings.modules && state.settings.modules[currentModule] === false) {
+    state.view = 'panel';
+    state.viewParam = null;
+  }
+
+  // 2. Lógica del Sidebar
   document.querySelectorAll('#nav a').forEach(a => {
+    const viewName = a.dataset.view;
+
+    // Ocultar o mostrar según la configuración
+    if (state.settings.modules && state.settings.modules[viewName] === false) {
+      a.style.display = 'none';
+    } else {
+      a.style.display = 'flex'; // o 'block' dependiendo de tu CSS
+    }
+
+    // El resto de la lógica de colores y sub-ítems sigue igual...
     let active = a.dataset.view === state.view
       || (state.view === 'project' && a.dataset.view === 'projects')
       || (state.view === 'plan'    && a.dataset.view === 'plans');
@@ -357,7 +381,7 @@ function render() {
   const mainHeader = document.getElementById('main-header');
   const headerGlobal = document.getElementById('global-header-actions');
   const main = $('#main-content');
-  
+
   // Ocultamos la cabecera global por defecto
   if (mainHeader) mainHeader.style.display = 'none';
   if (headerGlobal) headerGlobal.style.display = 'none';
@@ -375,29 +399,29 @@ function render() {
     case 'panel':     main.innerHTML = viewPanel();                break;
     case 'today':     main.innerHTML = viewToday();                break;
     case 'inbox':     main.innerHTML = viewInbox();                break;
-    case 'projects':  
-      main.innerHTML = viewProjects();             
+    case 'projects':
+      main.innerHTML = viewProjects();
       actionButtonHTML = `<button onclick="newProject()">+ Proyecto</button>`;
       break;
     case 'project':   main.innerHTML = viewProjectDetail(state.viewParam); break;
     case 'tasks':     main.innerHTML = viewTasks();                break;
     case 'notes':     main.innerHTML = viewNotes();                break;
-    case 'plans':     
-      main.innerHTML = viewPlans();                
+    case 'plans':
+      main.innerHTML = viewPlans();
       actionButtonHTML = `<button onclick="newPlan()">+ Plan</button>`;
       break;
     case 'plan':      main.innerHTML = viewPlanDetail(state.viewParam); break;
     case 'performance': main.innerHTML = viewPerformance();        break;
-    case 'calendar':  
-      main.innerHTML = viewCalendar();               
+    case 'calendar':
+      main.innerHTML = viewCalendar();
       actionButtonHTML = `<button class="primary" onclick="newEvent()">+ Evento</button>`;
       break;
-    case 'habits':    
-      main.innerHTML = viewHabits();                 
+    case 'habits':
+      main.innerHTML = viewHabits();
       actionButtonHTML = `<button class="primary" onclick="newHabit()">+ Nuevo Hábito</button>`;
       break;
-    case 'workout':   
-      main.innerHTML = viewWorkouts();               
+    case 'workout':
+      main.innerHTML = viewWorkouts();
       if (state.workoutTab === 'library') {
         actionButtonHTML = `<button class="btn-ghost" onclick="newExercise()">+ Ejercicio</button>`;
       } else {
@@ -405,8 +429,8 @@ function render() {
       }
       break;
     case 'workout_performance': main.innerHTML = viewWorkoutPerformance(); break;
-    case 'workout_focus': 
-      main.innerHTML = viewFocusWorkout();           
+    case 'workout_focus':
+      main.innerHTML = viewFocusWorkout();
       break; // El modo focus no tiene cabecera y no necesita botón extra
     case 'pomodoro':  main.innerHTML = viewPomodoro();             break;
     case 'timeusage': main.innerHTML = viewTimeUsage();            break;
@@ -422,7 +446,7 @@ function render() {
     if (titleEl) {
       // Buscamos si el título ya está dentro de un contenedor .section-header
       const headerContainer = titleEl.closest('.section-header');
-      
+
       if (headerContainer) {
         // Si ya existe el contenedor, le pegamos el botón adentro
         headerContainer.innerHTML += actionButtonHTML;
@@ -435,11 +459,11 @@ function render() {
         wrapper.style.justifyContent = 'space-between';
         wrapper.style.alignItems = 'center';
         wrapper.style.marginBottom = '1rem';
-        
+
         parent.insertBefore(wrapper, titleEl);
         wrapper.appendChild(titleEl);
         titleEl.style.marginBottom = '0';
-        
+
         wrapper.insertAdjacentHTML('beforeend', actionButtonHTML);
       }
     }
@@ -2704,6 +2728,34 @@ function viewSettings() {
           `).join('')}
         </div>
         <button onclick="resetShortcuts()" style="margin-top:0.75rem;">Restaurar atajos por defecto</button>
+      </div>
+      <div class="card" style="grid-column: 1 / -1;">
+        <h3>Módulos del Sistema</h3>
+        <p style="font-size:12px; color:#666; margin-bottom:1rem;">Desactivá las secciones que no uses para limpiar tu interfaz.</p>
+        <div style="display:grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap:1rem;">
+          ${[
+            { id: 'today', label: 'Hoy' },
+            { id: 'calendar', label: 'Calendario' },
+            { id: 'habits', label: 'Hábitos' },
+            { id: 'workout', label: 'Entrenamiento' },
+            { id: 'workout_performance', label: 'Rendimiento Entrenamientos' },
+            { id: 'notes', label: 'Notas' },
+            { id: 'plans', label: 'Planes de Estudio' },
+            { id: 'performance', label: 'Rendimiento Escolar' },
+            { id: 'timeusage', label: 'Uso del Tiempo' },
+            { id: 'tags', label: 'Etiquetas' },
+            { id: 'inbox', label: 'Inbox' }
+          ].map(mod => `
+            <label style="display:flex; align-items:center; gap:0.5rem; margin:0; cursor:pointer; text-transform:none; font-size:13px; background:var(--surface-2); padding:0.5rem; border-radius:var(--radius-sm); border:1px solid var(--border);">
+              <input type="checkbox" 
+                ${state.settings.modules[mod.id] !== false ? 'checked' : ''} 
+                onchange="state.settings.modules['${mod.id}'] = this.checked; saveSettings(); render();"
+                style="width:auto; margin:0; accent-color: var(--accent);"
+              >
+              ${mod.label}
+            </label>
+          `).join('')}
+        </div>
       </div>
     </div>
   `;
